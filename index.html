@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Project Tracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tracker"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#4f46e5">
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--tx:#1d2330;--mut:#6b7385;--bd:#e1e4ea;--ac:#4f46e5;--ok:#16a34a;--warn:#d97706;--bad:#dc2626}
+@media(prefers-color-scheme:dark){:root{--bg:#14161b;--panel:#1c1f26;--tx:#e6e8ee;--mut:#8b93a5;--bd:#2c313c;--ac:#818cf8}}
+*{box-sizing:border-box}body{margin:0;font:14px system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--tx);display:flex;height:100vh}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--bd);border-radius:6px;padding:5px 8px}
+button{cursor:pointer}button:hover{border-color:var(--ac)}button.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
+aside{width:250px;background:var(--panel);border-right:1px solid var(--bd);display:flex;flex-direction:column}
+aside h2{margin:0;padding:14px;font-size:15px}
+#plist{flex:1;overflow:auto}
+.pi{padding:9px 14px;cursor:pointer;display:flex;justify-content:space-between}.pi:hover{background:var(--bg)}.pi.sel{background:var(--bg);border-left:3px solid var(--ac);padding-left:11px;font-weight:600}
+.pi small{color:var(--mut)}
+.side-foot{padding:10px 14px;border-top:1px solid var(--bd)}
+main{flex:1;overflow:auto;padding:20px 26px}
+.row{display:flex;gap:8px;align-items:center}.grow{flex:1}.wrap{flex-wrap:wrap}
+h1{margin:0 0 4px;font-size:20px}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+.col{background:var(--panel);border:1px solid var(--bd);border-radius:8px;padding:10px;min-height:120px}
+.col h3{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.it{border:1px solid var(--bd);border-radius:6px;padding:7px 9px;margin-bottom:7px;background:var(--bg)}
+.it .t{font-weight:500;word-break:break-word}.it .n{color:var(--mut);font-size:12px;white-space:pre-wrap;margin-top:3px}
+.it .a{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}.it .a button{padding:1px 6px;font-size:12px}
+.p-high{border-left:3px solid var(--bad)}.p-med{border-left:3px solid var(--warn)}.p-low{border-left:3px solid var(--ok)}
+textarea.notes{width:100%;min-height:150px;margin-top:6px;resize:vertical}
+.meter{height:10px;background:var(--bd);border-radius:6px;overflow:hidden;margin:4px 0}.meter>i{display:block;height:100%;transition:width .3s}
+.bars div.b{display:flex;align-items:center;gap:8px;margin:4px 0}.bars .lbl{width:70px;color:var(--mut)}.bars .bar{height:14px;background:var(--ac);border-radius:3px}
+.card{background:var(--panel);border:1px solid var(--bd);border-radius:8px;padding:14px;margin-top:14px}
+.mut{color:var(--mut)}.sm{font-size:12px}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:4px 8px;border-bottom:1px solid var(--bd)}td.r{text-align:right}
+.mtabs{display:none;gap:6px;margin-top:12px}.mtabs button{flex:1}.mtabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+#top{display:none}#scrim{display:none}
+@media(max-width:800px){
+  body{flex-direction:column;height:100vh;height:100dvh}
+  #top{display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));background:var(--panel);border-bottom:1px solid var(--bd)}
+  #top b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  aside{position:fixed;top:0;bottom:0;left:0;width:82%;max-width:320px;z-index:30;transform:translateX(-102%);transition:transform .2s;padding-top:env(safe-area-inset-top)}
+  body.menu aside{transform:none}body.menu #scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20}
+  main{padding:14px 14px calc(18px + env(safe-area-inset-bottom))}
+  .cols{display:block}.col{display:none}.col.active{display:block}.mtabs{display:flex}
+  input,select,textarea,button{font-size:16px}
+  .it .a button{padding:6px 10px;font-size:14px}
+  .pi{padding:13px 14px}
+}
+</style></head><body>
+<header id="top"><button id="menu" aria-label="Menu">☰</button><b id="topt">Tracker</b></header>
+<div id="scrim"></div>
+<aside>
+  <h2>📋 Projects</h2>
+  <div class="row" style="padding:0 14px 10px"><input id="np" class="grow" placeholder="New project…"><button id="addp" class="pri">+</button></div>
+  <div id="plist"></div>
+  <div class="side-foot" id="sidemeter"></div>
+  <div class="side-foot row"><button id="usageBtn" class="grow">Usage</button><button id="dataBtn">Data</button></div>
+  <div class="side-foot sm mut" id="syncst">Sync: off</div>
+</aside>
+<main id="main"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js"></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-3);
+const fmt=n=>n>=1e9?(n/1e9).toFixed(2)+"B":n>=1e6?(n/1e6).toFixed(2)+"M":n>=1e3?(n/1e3).toFixed(1)+"k":String(Math.round(n));
+const HAS_FS=typeof window.showOpenFilePicker==="function";
+const SB_URL="https://uuxdsyowseypnydjllwo.supabase.co",SB_KEY="sb_publishable_N3GyEqstslh1gdheQB2OcA_fGEgbLIR";
+
+/* ---------- state & storage ---------- */
+const KEY="ptracker.v1",UKEY="ptracker.usage.v1",PKEY="ptracker.plan.v1";
+let S=norm(load()),view={t:"project",id:null},mtab="todo",U=loadU(),PLAN=loadPlan();
+let fileHandle=null,dirHandle=null,planHandle=null,saveTimer=null;
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.projects)return d}catch(e){}
+  return {projects:[],settings:{includeCache:false,manualPct:null,manualPctDate:null}}}
+function norm(d){d.settings??={};d.settings.includeCache??=false;d.projects.forEach(p=>{p.u??=0;p.notes??="";p.backlog??=[];p.backlog.forEach(i=>i.u??=0)});return d}
+function loadU(){try{return JSON.parse(localStorage.getItem(UKEY))||{files:{}}}catch(e){return{files:{}}}}
+function loadPlan(){try{return JSON.parse(localStorage.getItem(PKEY))||{}}catch(e){return{}}}
+function savePlan(){try{localStorage.setItem(PKEY,JSON.stringify(PLAN))}catch(e){}}
+function persist(sync=true){
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  clearTimeout(saveTimer);saveTimer=setTimeout(writeFile,400);
+  if(sync)syncSoon();
+}
+async function writeFile(){
+  if(!fileHandle)return;
+  try{if((await fileHandle.queryPermission({mode:"readwrite"}))!=="granted"&&(await fileHandle.requestPermission({mode:"readwrite"}))!=="granted")return;
+    const w=await fileHandle.createWritable();await w.write(JSON.stringify(S,null,2));await w.close();$("#dataStatus")&&($("#dataStatus").textContent="Saved to file "+new Date().toLocaleTimeString())}
+  catch(e){console.warn(e)}
+}
+const idb=(m,k,v)=>new Promise((res,rej)=>{const r=indexedDB.open("ptracker",1);r.onupgradeneeded=()=>r.result.createObjectStore("h");
+  r.onsuccess=()=>{const st=r.result.transaction("h",m==="get"?"readonly":"readwrite").objectStore("h");const q=m==="get"?st.get(k):st.put(v,k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)};r.onerror=()=>rej(r.error)});
+
+/* ---------- helpers ---------- */
+const live=()=>S.projects.filter(p=>!p.del);
+const cur=()=>live().find(p=>p.id===view.id);
+const items=p=>p.backlog.filter(i=>!i.del);
+const STAT=["todo","doing","done"],STL={todo:"To do",doing:"In progress",done:"Done"};
+const monthKey=d=>d.toISOString().slice(0,7);
+const colorFor=p=>p>=90?"var(--bad)":p>=70?"var(--warn)":"var(--ok)";
+const ago=iso=>{if(!iso)return"never";const m=Math.round((Date.now()-new Date(iso))/6e4);return m<1?"just now":m<60?m+" min ago":m<2880?Math.round(m/60)+" h ago":Math.round(m/1440)+" d ago"};
+const until=ep=>{const m=Math.round((ep*1000-Date.now())/6e4);return m<=0?"now":m<90?m+" min":m<2880?Math.round(m/60)+" h":Math.round(m/1440)+" d"};
+
+/* ---------- plan meters (from Claude Code status line) ---------- */
+function planWin(k){
+  const w=PLAN.snap&&PLAN.snap[k];if(!w)return null;
+  if(w.resetsAt&&w.resetsAt*1000<Date.now())return{pct:0,resetsAt:null,reset:true};
+  return{pct:w.pct,resetsAt:w.resetsAt}}
+function weekly(){
+  const w=planWin("seven_day"),s=S.settings,man=s.manualPct!=null&&s.manualPctDate&&(!PLAN.snap||s.manualPctDate>PLAN.snap.updatedAt);
+  if(man)return{pct:s.manualPct,manual:true};return w}
+function bar(label,w,big){
+  if(!w)return `<div class="${big?"":"sm"} mut">${label}: no data yet</div>`;
+  return `<div class="${big?"":"sm"}"><b>${label}</b> ${w.pct.toFixed(0)}%${w.manual?" ✎ manual":""}${w.reset?" · window reset":""}${w.resetsAt?` <span class="mut">· resets in ${until(w.resetsAt)}</span>`:""}${w.pct>=90?" ⚠":""}</div>
+  <div class="meter"><i style="width:${Math.min(w.pct,100)}%;background:${colorFor(w.pct)}"></i></div>`}
+function planHTML(big){
+  const wk=weekly(),h5=planWin("five_hour");
+  const note=PLAN.snap?`<div class="sm mut">Claude Code reported ${ago(PLAN.snap.updatedAt)}</div>`:`<div class="sm mut">Open Claude Code once to capture plan usage.</div>`;
+  return bar("Weekly",wk,big)+bar("5-hour",h5,big)+note}
+function renderSide(){$("#sidemeter").innerHTML=planHTML(false)}
+
+/* ---------- token history (local logs, PC only) ---------- */
+function localTotals(){
+  const M={};
+  for(const f of Object.values(U.files))for(const [mo,v] of Object.entries(f.m)){
+    const o=M[mo]??={total:0,in:0,out:0,cr:0,cc:0,byProj:{}};
+    o.in+=v.i;o.out+=v.o;o.cr+=v.r;o.cc+=v.c;
+    const t=v.i+v.o+(S.settings.includeCache?v.c:0);
+    o.total+=t;o.byProj[f.proj]=(o.byProj[f.proj]||0)+t;
+  }return M}
+const monthlyTotals=()=>Object.keys(U.files).length?localTotals():(PLAN.usage&&PLAN.usage.months)||{};
+async function ensureDir(){if(!dirHandle)try{dirHandle=await idb("get","dir")}catch(e){}return dirHandle}
+async function linkDir(){
+  try{dirHandle=await showDirectoryPicker({id:"claudeprojects",mode:"read"});await idb("put","dir",dirHandle);await scanUsage()}
+  catch(e){alert("Could not link the folder: "+e.message+"\n\nIf Chrome blocks it, pick the 'projects' folder inside C:\\Users\\jonat\\.claude (not the .claude folder itself).")}}
+async function scanUsage(){
+  const d=await ensureDir();if(!d)return linkDir();
+  if((await d.queryPermission({mode:"read"}))!=="granted"&&(await d.requestPermission({mode:"read"}))!=="granted")return;
+  const st=$("#scanStatus");let n=0;const seen=new Set();
+  async function walk(dh,path,proj){
+    for await(const [name,h] of dh.entries()){
+      if(h.kind==="directory"){await walk(h,path+"/"+name,proj||name)}
+      else if(name.endsWith(".jsonl")){
+        const p=path+"/"+name;seen.add(p);n++;
+        const file=await h.getFile(),sig=file.size+"-"+file.lastModified,c=U.files[p];
+        if(c&&c.sig===sig)continue;
+        U.files[p]={sig,proj:decodeProj(proj||"(root)"),m:parseLog(await file.text())};
+        if(st)st.textContent=`Scanning… ${n} files`;
+      }}}
+  await walk(d,"",null);
+  for(const k of Object.keys(U.files))if(!seen.has(k))delete U.files[k];
+  U.scanned=new Date().toISOString();
+  try{localStorage.setItem(UKEY,JSON.stringify(U))}catch(e){alert("Usage cache too large for localStorage")}
+  PLAN.usage={months:localTotals(),at:U.scanned};savePlan();syncSoon();render();
+}
+function decodeProj(n){return n.replace(/^([A-Za-z])--/,"$1:\\").replace(/-/g,"\\").replace(/^([A-Za-z]):\\\\?/,"$1:\\")}
+function parseLog(text){
+  const byId=new Map();
+  for(const line of text.split("\n")){
+    if(line.indexOf('"usage"')<0)continue;
+    let o;try{o=JSON.parse(line)}catch(e){continue}
+    const u=o.message&&o.message.usage;if(!u||!o.timestamp)continue;
+    byId.set(o.message.id||o.uuid||Math.random(),{ts:o.timestamp.slice(0,7),i:u.input_tokens||0,o:u.output_tokens||0,r:u.cache_read_input_tokens||0,c:u.cache_creation_input_tokens||0});
+  }
+  const m={};
+  for(const v of byId.values()){const x=m[v.ts]??={i:0,o:0,r:0,c:0};x.i+=v.i;x.o+=v.o;x.r+=v.r;x.c+=v.c}
+  return m}
+async function readPlan(interactive){
+  if(!HAS_FS)return;
+  if(!planHandle)try{planHandle=await idb("get","plan")}catch(e){}
+  if(!planHandle)return;
+  try{let p=await planHandle.queryPermission({mode:"read"});
+    if(p!=="granted"){if(!interactive)return;p=await planHandle.requestPermission({mode:"read"});if(p!=="granted")return}
+    const d=JSON.parse(await(await planHandle.getFile()).text());
+    if(d.updatedAt&&(!PLAN.snap||d.updatedAt>PLAN.snap.updatedAt)){PLAN.snap=d;savePlan();syncSoon();softRender()}
+  }catch(e){}}
+async function linkPlan(){try{[planHandle]=await showOpenFilePicker({types:[{accept:{"application/json":[".json"]}}]});await idb("put","plan",planHandle);await readPlan(true);render()}catch(e){}}
+
+/* ---------- sync (Supabase, offline-first, per-item last-write-wins) ---------- */
+let sb=null,sbUser=null,syncing=false,syncTimer=null,syncMsg="Sync: off";
+function setSync(m){syncMsg=m;const e=$("#syncst");if(e)e.textContent=m}
+function initSB(){
+  if(!window.supabase){setSync("Sync: library not loaded (offline?)");return}
+  sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+  sb.auth.onAuthStateChange((_e,s)=>{sbUser=s?s.user:null;if(!sbUser)setSync("Sync: signed out")});
+  sb.auth.getSession().then(({data})=>{sbUser=data.session?data.session.user:null;sbUser?syncNow():setSync("Sync: not signed in")})}
+function mergeList(a,b){const m=new Map();for(const x of [...a,...b]){const y=m.get(x.id);if(!y||(x.u||0)>(y.u||0))m.set(x.id,x)}return [...m.values()]}
+function mergeProjects(l,r){
+  const m=new Map();
+  for(const p of [...l,...r]){const y=m.get(p.id);
+    if(!y)m.set(p.id,p);
+    else{const base=(p.u||0)>(y.u||0)?p:y;m.set(p.id,{...base,backlog:mergeList(p.backlog||[],y.backlog||[])})}}
+  return [...m.values()]}
+function mergePlan(a,b){a=a||{};b=b||{};const o={};
+  o.snap=(a.snap&&(!b.snap||a.snap.updatedAt>=b.snap.updatedAt))?a.snap:b.snap;
+  o.usage=(a.usage&&(!b.usage||a.usage.at>=b.usage.at))?a.usage:b.usage;
+  Object.keys(o).forEach(k=>o[k]===undefined&&delete o[k]);return o}
+function syncSoon(){clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,1500)}
+function softRender(){const a=document.activeElement;if(a&&["TEXTAREA","INPUT"].includes(a.tagName)){renderSide();renderList()}else render()}
+async function syncNow(){
+  if(!sb||!sbUser||syncing)return;syncing=true;setSync("Sync: syncing…");
+  try{
+    const {data,error}=await sb.from("tracker").select("data,plan").eq("user_id",sbUser.id).maybeSingle();
+    if(error)throw error;
+    const remoteP=(data&&data.data&&data.data.projects)||[],remotePlan=(data&&data.plan)||{};
+    const merged=mergeProjects(S.projects,remoteP),localPlan={snap:PLAN.snap,usage:PLAN.usage},mplan=mergePlan(localPlan,remotePlan);
+    const changedLocal=JSON.stringify(merged)!==JSON.stringify(S.projects);
+    S.projects=merged;PLAN.snap=mplan.snap;PLAN.usage=mplan.usage;savePlan();
+    if(changedLocal)persist(false);
+    const row={user_id:sbUser.id,updated_at:new Date().toISOString()};let push=false;
+    if(JSON.stringify(merged)!==JSON.stringify(remoteP)){row.data={projects:merged};push=true}
+    if(JSON.stringify(mplan)!==JSON.stringify(remotePlan)){row.plan=mplan;push=true}
+    if(!data){row.data=row.data||{projects:merged};push=true}
+    if(push){const {error:e2}=await sb.from("tracker").upsert(row);if(e2)throw e2}
+    setSync("Sync: ok · "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}));
+    if(changedLocal||mplan.snap!==localPlan.snap)softRender();
+  }catch(e){setSync("Sync error: "+(e.message||e))}
+  finally{syncing=false}}
+async function authGo(create){
+  const email=$("#em").value.trim(),password=$("#pw").value,m=$("#authMsg");
+  if(!email||password.length<8){m.textContent="Enter your email and a password of at least 8 characters.";return}
+  m.textContent="Working…";
+  const r=create?await sb.auth.signUp({email,password}):await sb.auth.signInWithPassword({email,password});
+  if(r.error){m.textContent=r.error.message;return}
+  if(!r.data.session){m.textContent="Account created. Confirm it from the email Supabase sent, then press Sign in.";return}
+  sbUser=r.data.user;syncNow();render()}
+
+/* ---------- views ---------- */
+function render(){renderSide();renderList();
+  $("#topt").textContent=view.t==="usage"?"Usage":view.t==="data"?"Data & sync":(cur()?cur().name:"Tracker");
+  if(view.t==="usage")return renderUsage();
+  if(view.t==="data")return renderData();
+  renderProject()}
+function renderList(){
+  $("#plist").innerHTML=live().map(p=>{const open=items(p).filter(i=>i.status!=="done").length;
+    return `<div class="pi ${view.t==="project"&&view.id===p.id?"sel":""}" data-id="${p.id}"><span>${esc(p.name)}</span><small>${open}</small></div>`}).join("")||'<div class="mut" style="padding:14px">No projects yet.</div>'}
+function renderProject(){
+  const p=cur();
+  if(!p){$("#main").innerHTML='<h1>Welcome</h1><p class="mut">Add a project in the sidebar to start a backlog.</p>';return}
+  const cols=STAT.map(s=>{const its=items(p).filter(i=>i.status===s).sort((a,b)=>"high med low".indexOf(a.pri)-"high med low".indexOf(b.pri));
+    return `<div class="col ${s===mtab?"active":""}"><h3>${STL[s]} (${its.length})</h3>${its.map(i=>`
+    <div class="it p-${i.pri}" data-id="${i.id}"><div class="t">${esc(i.title)}</div>${i.notes?`<div class="n">${esc(i.notes)}</div>`:""}
+    <div class="a">${STAT.filter(x=>x!==s).map(x=>`<button data-a="mv" data-s="${x}">→ ${STL[x]}</button>`).join("")}
+    <button data-a="pri">${i.pri}</button><button data-a="note">note</button><button data-a="edit">edit</button><button data-a="del">✕</button></div></div>`).join("")}</div>`}).join("");
+  const tabs=STAT.map(s=>`<button data-mt="${s}" class="${s===mtab?"on":""}">${STL[s]} (${items(p).filter(i=>i.status===s).length})</button>`).join("");
+  $("#main").innerHTML=`<div class="row"><h1 class="grow">${esc(p.name)}</h1><button id="ren">Rename</button><button id="delp">Delete</button></div>
+  <div class="row" style="margin-top:10px"><input id="ni" class="grow" placeholder="Add backlog item… (Enter)"><select id="nipri"><option value="high">high</option><option value="med" selected>med</option><option value="low">low</option></select><button id="addi" class="pri">Add</button></div>
+  <div class="mtabs">${tabs}</div><div class="cols">${cols}</div>
+  <div class="card"><b>Project notes</b><textarea class="notes" id="pn" placeholder="Open items, ideas, links…">${esc(p.notes)}</textarea></div>`;
+}
+function renderUsage(){
+  const M=monthlyTotals(),months=Object.keys(M).sort().slice(-6),max=Math.max(1,...months.map(m=>M[m].total)),cmd=M[monthKey(new Date())];
+  const projRows=cmd&&cmd.byProj?Object.entries(cmd.byProj).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${fmt(v)}</td></tr>`).join(""):"";
+  const local=Object.keys(U.files).length>0,at=local?U.scanned:(PLAN.usage&&PLAN.usage.at);
+  $("#main").innerHTML=`<h1>Plan usage</h1><div class="mut">Your plan limits reset on a 5-hour and a weekly window. Figures come from Claude Code's status line on your PC.</div>
+  <div class="card">${planHTML(true)}
+   <div class="row wrap" style="margin-top:10px"><label>Manual % (weekly, from /usage) <input id="mp" type="number" min="0" max="100" style="width:70px" value="${S.settings.manualPct??""}"></label>
+    <button id="setmp">Set</button><button id="clrmp">Clear</button></div>
+   ${HAS_FS?`<div class="row wrap" style="margin-top:10px"><button id="lplan" class="pri">${planHandle?"Refresh plan data":"Link plan-usage.json"}</button><button id="lplan2">Re-pick file</button><span class="sm mut">File: C:\\Users\\jonat\\ProjectTracker\\plan-usage.json</span></div>`:""}</div>
+  <div class="card"><div class="row wrap"><b class="grow">Tokens per month (history)</b>${HAS_FS?`<button id="scan">${dirHandle||U.scanned?"Refresh":"Link usage folder"}</button><button id="relink">Re-pick folder</button><label class="sm"><input type="checkbox" id="inc" ${S.settings.includeCache?"checked":""}> incl. cache writes</label>`:""}</div>
+   <div class="mut sm" id="scanStatus" style="margin:4px 0">${at?"Updated "+ago(at):"No history yet."}${HAS_FS?"":" (read-only here; scanned on your PC)"} · counts input + output${S.settings.includeCache?" + cache writes":""} · Claude Code on the PC only</div>
+   <div class="bars">${months.map(m=>`<div class="b"><span class="lbl">${m}</span><div class="bar" style="width:${M[m].total/max*55}%"></div><span>${fmt(M[m].total)}</span></div>`).join("")||'<span class="mut">No data yet.</span>'}</div></div>
+  ${projRows?`<div class="card"><b>This month by project folder</b><table>${projRows}</table></div>`:""}`;
+}
+function renderData(){
+  const so=sbUser?`<p>Signed in as <b>${esc(sbUser.email)}</b>.</p><div class="row"><button id="syncnow" class="pri">Sync now</button><button id="signout">Sign out</button></div>`
+   :`<p class="mut">Sign in to sync between PC and phone. First time: enter an email and password, then press Create account.</p>
+    <div class="row wrap"><input id="em" type="email" placeholder="you@example.com" class="grow" autocomplete="username"></div>
+    <div class="row wrap" style="margin-top:8px"><input id="pw" type="password" placeholder="password (8+ characters)" class="grow" autocomplete="current-password"></div>
+    <div class="row wrap" style="margin-top:8px"><button id="signin" class="pri">Sign in</button><button id="signup">Create account</button></div>`;
+  $("#main").innerHTML=`<h1>Data & sync</h1>
+  <div class="card"><b>Cloud sync</b><div style="margin-top:8px">${sb?so:'<span class="mut">Sync library unavailable (offline?).</span>'}</div><p class="sm mut" id="authMsg"></p><p class="sm">${esc(syncMsg)}</p></div>
+  ${HAS_FS?`<div class="card"><b>Local backup file (PC)</b><p class="mut sm">Auto-saves a JSON copy on every change.</p>
+  <div class="row wrap"><button id="lnk">${fileHandle?"Re-link":"Link / create data file"}</button><button id="open">Open existing file</button></div>
+  <p class="mut sm" id="dataStatus">${fileHandle?"Linked: "+esc(fileHandle.name):"Not linked."}</p></div>`:""}
+  <div class="card"><b>Export / import</b><div class="row wrap" style="margin-top:8px"><button id="exp">Export</button><button id="imp">Import</button></div></div>`}
+
+/* ---------- events ---------- */
+const closeMenu=()=>document.body.classList.remove("menu");
+document.addEventListener("click",async e=>{
+  const t=e.target,id=t.id,pi=t.closest(".pi");
+  if(id==="menu"){document.body.classList.toggle("menu");return}
+  if(id==="scrim"||(t.closest("#scrim")))return closeMenu();
+  if(pi){view={t:"project",id:pi.dataset.id};closeMenu();return render()}
+  if(id==="addp")return addProject();
+  if(id==="usageBtn"){view={t:"usage"};closeMenu();readPlan(false);return render()}
+  if(id==="dataBtn"){view={t:"data"};closeMenu();return render()}
+  if(t.dataset.mt){mtab=t.dataset.mt;return render()}
+  const p=cur();
+  if(id==="addi"&&p)return addItem();
+  if(id==="ren"){const n=prompt("Rename project",p.name);if(n){p.name=n.trim();p.u=Date.now();persist();render()}}
+  if(id==="delp"){if(confirm("Delete project and its backlog?")){p.del=true;p.u=Date.now();view.id=live()[0]?.id;persist();render()}}
+  const itEl=t.closest(".it");
+  if(itEl&&t.dataset.a&&p){const it=p.backlog.find(x=>x.id===itEl.dataset.id),a=t.dataset.a;
+    if(a==="mv")it.status=t.dataset.s;
+    else if(a==="pri")it.pri={high:"med",med:"low",low:"high"}[it.pri];
+    else if(a==="note"){const n=prompt("Note",it.notes);if(n===null)return;it.notes=n}
+    else if(a==="edit"){const n=prompt("Title",it.title);if(!n)return;it.title=n.trim()}
+    else if(a==="del"){if(!confirm("Delete item?"))return;it.del=true}
+    it.u=Date.now();persist();render()}
+  /* usage */
+  if(id==="lplan")return planHandle?(await readPlan(true),render()):linkPlan();
+  if(id==="lplan2")return linkPlan();
+  if(id==="scan")return scanUsage();
+  if(id==="relink")return linkDir();
+  if(id==="setmp"){const v=parseFloat($("#mp").value);if(!isNaN(v)){S.settings.manualPct=Math.min(100,Math.max(0,v));S.settings.manualPctDate=new Date().toISOString();persist(false);render()}}
+  if(id==="clrmp"){S.settings.manualPct=null;S.settings.manualPctDate=null;persist(false);render()}
+  /* data & sync */
+  if(id==="signin")return authGo(false);
+  if(id==="signup")return authGo(true);
+  if(id==="syncnow")return syncNow();
+  if(id==="signout"){await sb.auth.signOut();sbUser=null;render()}
+  if(id==="lnk")try{fileHandle=await showSaveFilePicker({suggestedName:"projects-data.json",types:[{accept:{"application/json":[".json"]}}]});await idb("put","file",fileHandle);await writeFile();render()}catch(e){}
+  if(id==="open")try{[fileHandle]=await showOpenFilePicker({types:[{accept:{"application/json":[".json"]}}]});const d=JSON.parse(await(await fileHandle.getFile()).text());if(d.projects){S=norm(d);persist()}await idb("put","file",fileHandle);render()}catch(e){}
+  if(id==="exp"){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:"application/json"}));a.download="projects-data.json";a.click()}
+  if(id==="imp"){const i=document.createElement("input");i.type="file";i.accept=".json";i.onchange=async()=>{try{const d=JSON.parse(await i.files[0].text());if(d.projects){S=norm(d);persist();view={t:"project",id:live()[0]?.id};render()}}catch(e){alert("Invalid file")}};i.click()}
+});
+document.addEventListener("change",e=>{if(e.target.id==="inc"){S.settings.includeCache=e.target.checked;persist(false);render()}});
+document.addEventListener("input",e=>{if(e.target.id==="pn"){const p=cur();if(p){p.notes=e.target.value;p.u=Date.now();persist()}}});
+document.addEventListener("keydown",e=>{if(e.key!=="Enter")return;if(e.target.id==="np")addProject();if(e.target.id==="ni")addItem()});
+function addProject(){const n=$("#np").value.trim();if(!n)return;const p={id:uid(),name:n,notes:"",backlog:[],u:Date.now()};S.projects.push(p);$("#np").value="";view={t:"project",id:p.id};closeMenu();persist();render()}
+function addItem(){const p=cur(),v=$("#ni").value.trim();if(!v)return;p.backlog.push({id:uid(),title:v,status:"todo",pri:$("#nipri").value,notes:"",u:Date.now()});mtab="todo";persist();render();$("#ni").focus()}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){readPlan(false);syncNow()}});
+setInterval(()=>{readPlan(false);syncNow()},30000);
+
+/* ---------- init ---------- */
+(async()=>{try{fileHandle=await idb("get","file");dirHandle=await idb("get","dir");planHandle=await idb("get","plan")}catch(e){}
+  view.id=live()[0]?.id;render();initSB();readPlan(false);
+  if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+})();
+</script></body></html>
